@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همیار — کلاینت تست FastAPI</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #273449; --txt: #e2e8f0; --muted: #94a3b8;
+    --accent: #6366f1; --accent2: #22d3ee; --ok: #34d399; --warn: #fbbf24; --err: #f87171;
+    --bd: #334155;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f1f5f9; --card:#ffffff; --card2:#f8fafc; --txt:#0f172a; --muted:#64748b; --bd:#e2e8f0; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font-family: "Vazirmatn", "Segoe UI", Tahoma, system-ui, sans-serif;
+    font-size: clamp(0.9rem, 2.6vw, 1rem); line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: clamp(0.5rem, 2vw, 1rem); }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--bd);
+    padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.6rem;
+  }
+  header .brand { font-weight: 700; font-size: clamp(1rem, 3vw, 1.2rem); }
+  header .spacer { flex: 1; }
+  .pill { background: var(--card2); border: 1px solid var(--bd); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.8rem; color: var(--muted); }
+  nav.bottom {
+    position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--bd);
+    display: flex; gap: 0.25rem; padding: 0.35rem;
+  }
+  nav.bottom button {
+    flex: 1; background: transparent; border: 0; color: var(--muted); padding: 0.5rem 0.2rem;
+    border-radius: 0.6rem; font-family: inherit; font-size: 0.78rem; cursor: pointer;
+  }
+  nav.bottom button.active { background: var(--accent); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--bd); border-radius: 0.9rem; padding: 0.9rem; margin: 0.6rem 0; }
+  .card h3 { margin: 0 0 0.4rem; font-size: 1.02rem; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  input, textarea, select {
+    width: 100%; background: var(--card2); border: 1px solid var(--bd); color: var(--txt);
+    border-radius: 0.55rem; padding: 0.55rem 0.7rem; font-family: inherit; font-size: 0.95rem;
+  }
+  label { display: block; margin: 0.5rem 0 0.15rem; color: var(--muted); font-size: 0.8rem; }
+  button.btn {
+    background: var(--accent); color: #fff; border: 0; border-radius: 0.55rem;
+    padding: 0.55rem 1rem; font-family: inherit; font-size: 0.92rem; cursor: pointer; width: 100%;
+  }
+  button.btn.ghost { background: var(--card2); color: var(--txt); border: 1px solid var(--bd); }
+  button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .muted { color: var(--muted); font-size: 0.85rem; }
+  .badge { display: inline-block; background: var(--card2); border: 1px solid var(--bd); border-radius: 0.4rem; padding: 0.05rem 0.4rem; font-size: 0.72rem; margin-inline-start: 0.3rem; }
+  .badge.ok { background: rgba(52,211,153,0.15); border-color: var(--ok); color: var(--ok); }
+  .badge.warn { background: rgba(251,191,36,0.15); border-color: var(--warn); color: var(--warn); }
+  .badge.feat { background: rgba(251,191,36,0.18); border-color: var(--warn); color: var(--warn); }
+  .msg { border-inline-start: 3px solid var(--accent); padding: 0.3rem 0.6rem; margin: 0.3rem 0; background: var(--card2); border-radius: 0.4rem; }
+  .msg.me { border-inline-start-color: var(--accent2); }
+  .msg .meta { font-size: 0.72rem; color: var(--muted); }
+  .err { color: var(--err); font-size: 0.85rem; margin-top: 0.4rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: right; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--bd); }
+  th { color: var(--muted); font-weight: 600; }
+  .stars { color: var(--warn); }
+  #toast {
+    position: fixed; inset-inline: 1rem; bottom: 4.5rem; background: var(--card); border: 1px solid var(--bd);
+    border-radius: 0.6rem; padding: 0.6rem 0.8rem; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    display: none; z-index: 20; font-size: 0.88rem;
+  }
+  .hidden { display: none; }
+  a { color: var(--accent2); }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">📚 همیار</span>
+  <span class="spacer"></span>
+  <span id="userPill" class="pill hidden"></span>
+</header>
+
+<div class="wrap">
+  <!-- Auth screen -->
+  <section id="auth">
+    <div class="card">
+      <h3>ورود</h3>
+      <p class="muted">حساب‌های نمایشی (رمز: ۱۲۳۴۵۶): <code>negar@hamyar.app</code>، <code>sara@hamyar.app</code></p>
+      <label>ایمیل</label>
+      <input id="li_email" type="email" value="negar@hamyar.app" autocomplete="username">
+      <label>رمز عبور</label>
+      <input id="li_pass" type="password" value="123456" autocomplete="current-password">
+      <button class="btn" id="li_btn" style="margin-top:0.7rem">ورود</button>
+      <div class="err" id="li_err"></div>
+    </div>
+    <div class="card">
+      <h3>ثبت‌نام (سریع)</h3>
+      <label>نام</label><input id="rg_name" type="text" placeholder="نام شما">
+      <label>ایمیل (فقط ارائه‌دهنده‌ی واقعی مثل gmail.com)</label><input id="rg_email" type="email" placeholder="you@gmail.com">
+      <label>رمز عبور (دست‌کم ۶ نویسه)</label><input id="rg_pass" type="password">
+      <label>مقطع</label>
+      <select id="rg_grade"></select>
+      <label>هدف</label>
+      <select id="rg_goal">
+        <option value="کمک گرفتن در درس‌ها">کمک گرفتن در درس‌ها</option>
+        <option value="کمک کردن به دیگران">کمک کردن به دیگران</option>
+        <option value="هر دو">هر دو</option>
+      </select>
+      <label style="display:flex;gap:0.4rem;align-items:center;margin-top:0.6rem">
+        <input type="checkbox" id="rg_commit" style="width:auto"> تعهد می‌دهم که این پلتفرم فقط برای کمک آموزشی است.
+      </label>
+      <button class="btn ghost" id="rg_btn" style="margin-top:0.7rem">ثبت‌نام</button>
+      <div class="err" id="rg_err"></div>
+    </div>
+  </section>
+
+  <!-- App -->
+  <section id="app" class="hidden">
+    <!-- Home tab -->
+    <div id="tab_home">
+      <div class="card">
+        <h3>درخواست جدید</h3>
+        <input id="nr_title" type="text" placeholder="عنوان (دست‌کم ۵ نویسه)">
+        <textarea id="nr_desc" rows="2" placeholder="توضیح (دست‌کم ۱۰ نویسه)" style="margin-top:0.4rem"></textarea>
+        <div class="row" style="margin-top:0.4rem">
+          <select id="nr_cat" style="flex:1"></select>
+          <select id="nr_cost" style="flex:1">
+            <option value="free">رایگان</option>
+            <option value="paid">با توافق</option>
+          </select>
+        </div>
+        <button class="btn" id="nr_btn" style="margin-top:0.5rem">ثبت درخواست</button>
+        <div class="err" id="nr_err"></div>
+      </div>
+      <div class="card">
+        <h3>فهرست درخواست‌ها <span id="req_total" class="badge"></span></h3>
+        <div class="row" style="margin-bottom:0.5rem">
+          <input id="req_q" type="text" placeholder="جستجو..." style="flex:1">
+          <select id="req_filter" style="flex:1">
+            <option value="">همه</option>
+            <option value="open">باز</option>
+            <option value="in_progress">در جریان</option>
+            <option value="completed">تمام‌شده</option>
+          </select>
+        </div>
+        <div id="req_list"></div>
+      </div>
+    </div>
+
+    <!-- Helpers tab -->
+    <div id="tab_helpers" class="hidden">
+      <div class="card">
+        <h3>همیاران</h3>
+        <input id="h_q" type="text" placeholder="جستجوی نام/مهارت...">
+        <div id="helpers_list" style="margin-top:0.5rem"></div>
+      </div>
+    </div>
+
+    <!-- Chat view (overlay) -->
+    <div id="tab_chat" class="hidden">
+      <div class="card">
+        <button class="btn ghost" id="chat_back" style="width:auto;margin-bottom:0.5rem">← بازگشت</button>
+        <h3 id="chat_title"></h3>
+        <div id="chat_msgs" style="max-height:50vh;overflow:auto"></div>
+        <div class="row" style="margin-top:0.5rem">
+          <input id="chat_input" type="text" placeholder="پیام..." style="flex:1">
+          <button class="btn" id="chat_send" style="width:auto">ارسال</button>
+        </div>
+        <div class="err" id="chat_err"></div>
+      </div>
+    </div>
+
+    <!-- Me tab -->
+    <div id="tab_me" class="hidden">
+      <div class="card">
+        <h3>پروفایل من</h3>
+        <div id="me_box"></div>
+      </div>
+      <div class="card">
+        <h3>فعال‌سازی لایسنس</h3>
+        <input id="lic_code" type="text" placeholder="HAMYR-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+        <button class="btn" id="lic_btn" style="margin-top:0.5rem">فعال‌سازی</button>
+        <div class="err" id="lic_err"></div>
+      </div>
+      <div class="card">
+        <h3>کدهای لایسنس نمایشی (ادمین)</h3>
+        <p class="muted">برای دیدن کدهای فعال، این دستور را اجرا کنید: <code>python scripts/gen_licenses.py</code></p>
+      </div>
+      <button class="btn ghost" id="logout_btn">خروج</button>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom" id="nav" style="display:none">
+  <button data-tab="home" class="active">خانه</button>
+  <button data-tab="helpers">همیاران</button>
+  <button data-tab="me">من</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+const SUBJECTS = ["ریاضی","فیزیک","شیمی","برنامه‌نویسی","زبان","آمار","طراحی","نوشتار علمی","ارائه","اکسل","کنکور"];
+const GRADES = ["متوسطه اول","متوسطه دوم (تجربی)","متوسطه دوم (ریاضی)","متوسطه دوم (انسانی)","دانشجوی کارشناسی","دانشجوی کارشناسی ارشد","دانشجوی دکتری","سایر"];
+let me = null, currentChatId = null;
+
+// populate selects
+(function(){
+  const g = document.getElementById('rg_grade'); GRADES.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x;g.appendChild(o);});
+  const c1 = document.getElementById('nr_cat'); SUBJECTS.forEach(x=>{const o=document.createElement('option');o.value=o.textContent=x;c1.appendChild(o);});
+})();
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(window.__t); window.__t=setTimeout(()=>t.style.display='none',2600); }
+
+async function api(path, opts={}){
+  const res = await fetch('/api/v1'+path, { credentials:'same-origin', headers:{'Content-Type':'application/json',Accept:'application/json'}, ...opts });
+  const ct = res.headers.get('content-type')||'';
+  const body = ct.includes('json') ? await res.json().catch(()=>({})) : {};
+  if(!res.ok){ const e=new Error(body.message||('HTTP '+res.status)); e.status=res.status; e.errors=body.errors; throw e; }
+  return body;
+}
+const jpost=(p,d)=>api(p,{method:'POST',body:d?JSON.stringify(d):undefined});
+const jget=(p)=>api(p,{method:'GET'});
+
+function show(el){ document.getElementById(el).classList.remove('hidden'); }
+function hide(el){ document.getElementById(el).classList.add('hidden'); }
+
+function setTab(tab){
+  ['home','helpers','me','chat'].forEach(t=>{ const e=document.getElementById('tab_'+t); if(e) e.classList.toggle('hidden', t!==tab); });
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='home') loadRequests();
+  if(tab==='helpers') loadHelpers();
+  if(tab==='me') renderMe();
+}
+
+async function bootstrap(){
+  try{ const d=await jget('/me'); me=d.user; enterApp(); }
+  catch{ show('auth'); document.getElementById('nav').style.display='none'; }
+}
+
+function enterApp(){
+  hide('auth'); show('app'); document.getElementById('nav').style.display='flex';
+  document.getElementById('userPill').textContent = me.name + ' · سطح ' + me.level;
+  document.getElementById('userPill').classList.remove('hidden');
+  setTab('home');
+}
+
+// login
+document.getElementById('li_btn').onclick = async ()=>{
+  const btn=document.getElementById('li_btn'); btn.disabled=true; document.getElementById('li_err').textContent='';
+  try{
+    const d=await jpost('/auth/login',{email:document.getElementById('li_email').value, password:document.getElementById('li_pass').value});
+    me=d.user; enterApp(); toast('خوش آمدید، '+me.name);
+  }catch(e){ document.getElementById('li_err').textContent=e.message; }
+  btn.disabled=false;
+};
+// register
+document.getElementById('rg_btn').onclick = async ()=>{
+  const btn=document.getElementById('rg_btn'); btn.disabled=true; document.getElementById('rg_err').textContent='';
+  try{
+    const d=await jpost('/auth/register',{
+      name:document.getElementById('rg_name').value, email:document.getElementById('rg_email').value,
+      password:document.getElementById('rg_pass').value, grade:document.getElementById('rg_grade').value,
+      goal:document.getElementById('rg_goal').value, skills:["ریاضی"],
+      commitmentAccepted:document.getElementById('rg_commit').checked
+    });
+    me=d.user; enterApp(); toast('ثبت‌نام انجام شد');
+  }catch(e){ document.getElementById('rg_err').textContent=e.message+(e.errors?(' — '+Object.keys(e.errors).join(', ')):''); }
+  btn.disabled=false;
+};
+// logout
+document.getElementById('logout_btn').onclick = async ()=>{ try{await jpost('/auth/logout');}catch{} location.reload(); };
+
+// create request
+document.getElementById('nr_btn').onclick = async ()=>{
+  const btn=document.getElementById('nr_btn'); btn.disabled=true; document.getElementById('nr_err').textContent='';
+  try{
+    await jpost('/requests',{title:document.getElementById('nr_title').value, description:document.getElementById('nr_desc').value,
+      category:document.getElementById('nr_cat').value, cost_type:document.getElementById('nr_cost').value});
+    document.getElementById('nr_title').value=''; document.getElementById('nr_desc').value='';
+    toast('درخواست ثبت شد'); loadRequests();
+  }catch(e){ document.getElementById('nr_err').textContent=e.message; }
+  btn.disabled=false;
+};
+
+async function loadRequests(){
+  const q=document.getElementById('req_q').value; const f=document.getElementById('req_filter').value;
+  const d=await jget('/requests?page=1'+(q?('&q='+encodeURIComponent(q)):'')+(f?('&status='+f):''));
+  document.getElementById('req_total').textContent = 'مجموع: '+d.total;
+  const box=document.getElementById('req_list'); box.innerHTML='';
+  if(!d.data.length){ box.innerHTML='<p class="muted">درخواستی نیست.</p>'; return; }
+  d.data.forEach(r=>{
+    const el=document.createElement('div'); el.className='card'; el.style.padding='0.6rem'; el.style.margin='0.4rem 0';
+    const feat = r.featured?'<span class="badge feat">ویژه</span>':'';
+    const stMap={open:['باز','ok'],in_progress:['در جریان','warn'],completed:['تمام‌شده','']};
+    const st=stMap[r.status]||r.status;
+    el.innerHTML = `<b>${r.title}</b> ${feat} <span class="badge ${st[1]}">${st[0]}</span><br>
+      <span class="muted">${r.category} · ${r.cost_type==='paid'?'با توافق':'رایگان'} · توسط ${r.owner.name}</span>
+      ${r.helper?`<br><span class="muted">همیار: ${r.helper.name}</span>`:''}`;
+    el.style.cursor='pointer'; el.onclick=()=>openChat(r.id, r.title, r.status, r.blocked);
+    box.appendChild(el);
+  });
+}
+document.getElementById('req_q').oninput=loadRequests;
+document.getElementById('req_filter').onchange=loadRequests;
+
+async function loadHelpers(){
+  const d=await jget('/helpers'+(document.getElementById('h_q').value?('?q='+encodeURIComponent(document.getElementById('h_q').value)):''));
+  const box=document.getElementById('helpers_list'); box.innerHTML='';
+  d.data.forEach(h=>{
+    const el=document.createElement('div'); el.className='card'; el.style.padding='0.6rem'; el.style.margin='0.4rem 0';
+    const stars='★'.repeat(Math.round(h.rating_avg));
+    el.innerHTML=`<b>${h.name}</b> ${h.verified?'<span class="badge ok">✓ تأییدشده</span>':''} ${h.is_konkur_mentor?'<span class="badge">کنکور</span>':''}
+      <br><span class="muted">سطح ${h.level} (${h.level_name}) · ${h.reviews_count} نظر · <span class="stars">${stars||'—'}</span> ${h.rating_avg}</span>
+      <br><span class="muted">مهارت‌ها: ${h.skills.join('، ')||'—'}</span>`;
+    box.appendChild(el);
+  });
+}
+document.getElementById('h_q').oninput=loadHelpers;
+
+// chat
+async function openChat(id, title, status, blocked){
+  currentChatId=id; document.getElementById('chat_title').textContent=title+(status==='completed'?' (تمام‌شده)':'')+(blocked?' (بلاک‌شده)':'');
+  setTab('chat');
+  const d=await jget('/requests/'+id+'/messages');
+  const box=document.getElementById('chat_msgs'); box.innerHTML='';
+  d.data.forEach(m=>{
+    const el=document.createElement('div'); el.className='msg'+(m.from.id===me.id?' me':'');
+    el.innerHTML=`${m.body||''}${m.link?` <a href="${m.link}" target="_blank">🔗 لینک</a>`:''}${m.attachment_url?` <a href="${m.attachment_url}" target="_blank">📎 ${m.attachment_name||'فایل'}</a>`:''}<div class="meta">${m.from.name}</div>`;
+    box.appendChild(el);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+document.getElementById('chat_back').onclick=()=>setTab('home');
+document.getElementById('chat_send').onclick=async ()=>{
+  const inp=document.getElementById('chat_input'); const v=inp.value.trim(); if(!v) return;
+  document.getElementById('chat_err').textContent='';
+  try{ await jpost('/requests/'+currentChatId+'/messages',{body:v}); inp.value=''; openChat(currentChatId, document.getElementById('chat_title').textContent); }
+  catch(e){ document.getElementById('chat_err').textContent=e.message; }
+};
+document.getElementById('chat_input').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('chat_send').click(); });
+
+// me
+function renderMe(){
+  const box=document.getElementById('me_box');
+  const plans=me.plans.length?me.plans.map(p=>`<span class="badge ok">${p}</span>`).join(' '):'<span class="muted">بدون لایسنس فعال</span>';
+  box.innerHTML=`<b>${me.name}</b> ${me.verified?'<span class="badge ok">✓ تأییدشده</span>':''}
+    <br><span class="muted">${me.email}</span>
+    <br><span class="muted">سطح ${me.level} (${me.level_name}) · ${me.reviews_count} نظر · میانگین ${me.rating_avg}</span>
+    <br><span class="muted">پلن‌های فعال:</span> ${plans}
+    <br><span class="muted">can_ask=${me.can_ask} can_help=${me.can_help}</span>`;
+}
+// license
+document.getElementById('lic_btn').onclick=async ()=>{
+  const btn=document.getElementById('lic_btn'); btn.disabled=true; document.getElementById('lic_err').textContent='';
+  try{ const d=await jpost('/licenses/redeem',{code:document.getElementById('lic_code').value}); me=d.user; renderMe(); toast('لایسنس فعال شد: '+d.planType); }
+  catch(e){ document.getElementById('lic_err').textContent=e.message; }
+  btn.disabled=false;
+};
+
+// nav
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+bootstrap();
+</script>
+</body>
+</html>

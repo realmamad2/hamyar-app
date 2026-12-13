@@ -1,0 +1,5 @@
+fastapi==0.128.0
+uvicorn[standard]==0.44.0
+python-multipart==0.0.24
+# pydantic, starlette, jinja2 come transitively with fastapi; pinned for reproducibility
+pydantic==2.12.5

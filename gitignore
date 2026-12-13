@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# SQLite database + WAL/SHM
+db/*.db
+db/*.db-wal
+db/*.db-shm
+
+# Uploaded message files
+public/uploads/messages/*
+
+# Env (keep .env.example)
+.env
+
+# Logs
+*.log
